@@ -29,3 +29,11 @@ herdr pane send-keys-guarded PANE --expected-target TOKEN KEY...
 
 The guarded send commands retain the quiet-success behavior of the legacy send
 commands.
+
+This local source candidate also binds the guard to terminal content and a
+server event-order watermark. Any intervening server event, including unrelated
+activity, conservatively invalidates the guard. Prepare and ask for approval
+again; never silently retry a send. A missing secure random source disables
+guarded input without disabling other server use. The token qualifies
+Herdr-managed state, not a physical foreground-process identity. This patch is
+not a released or deployed runtime capability.
