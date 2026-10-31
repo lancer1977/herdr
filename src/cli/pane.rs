@@ -369,6 +369,27 @@ mod tests {
                 json!({"pane_id": "pane", "keys": ["Enter", "esc"]}),
             ),
             (
+                "prepare-input",
+                vec!["pane"],
+                "cli:pane:prepare-input",
+                "pane.input.prepare",
+                json!({"pane_id":"pane"}),
+            ),
+            (
+                "send-text-guarded",
+                vec!["pane", "--expected-target", "token", "--", "hello"],
+                "cli:request",
+                "pane.send_text_guarded",
+                json!({"pane_id":"pane", "expected_target":"token", "text":"hello"}),
+            ),
+            (
+                "send-keys-guarded",
+                vec!["pane", "--expected-target", "token", "--", "Enter"],
+                "cli:request",
+                "pane.send_keys_guarded",
+                json!({"pane_id":"pane", "expected_target":"token", "keys":["Enter"]}),
+            ),
+            (
                 "wait-output",
                 vec!["pane", "--match", ""],
                 "cli:pane:wait-output",

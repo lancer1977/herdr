@@ -2598,6 +2598,17 @@
           ],
           "type": "object"
         },
+        "PaneInputPrepareParams": {
+          "properties": {
+            "pane_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "pane_id"
+          ],
+          "type": "object"
+        },
         "PaneInputSetParams": {
           "properties": {
             "pane_id": {
@@ -3179,6 +3190,28 @@
           ],
           "type": "object"
         },
+        "PaneSendKeysGuardedParams": {
+          "properties": {
+            "expected_target": {
+              "type": "string"
+            },
+            "keys": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "pane_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "pane_id",
+            "expected_target",
+            "keys"
+          ],
+          "type": "object"
+        },
         "PaneSendKeysParams": {
           "properties": {
             "keys": {
@@ -3194,6 +3227,25 @@
           "required": [
             "pane_id",
             "keys"
+          ],
+          "type": "object"
+        },
+        "PaneSendTextGuardedParams": {
+          "properties": {
+            "expected_target": {
+              "type": "string"
+            },
+            "pane_id": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "pane_id",
+            "expected_target",
+            "text"
           ],
           "type": "object"
         },
@@ -6305,6 +6357,54 @@
             },
             "params": {
               "$ref": "#/schemas/request/$defs/PluginPaneCloseParams"
+            }
+          },
+          "required": [
+            "method",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "method": {
+              "const": "pane.input.prepare",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/schemas/request/$defs/PaneInputPrepareParams"
+            }
+          },
+          "required": [
+            "method",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "method": {
+              "const": "pane.send_text_guarded",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/schemas/request/$defs/PaneSendTextGuardedParams"
+            }
+          },
+          "required": [
+            "method",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "method": {
+              "const": "pane.send_keys_guarded",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/schemas/request/$defs/PaneSendKeysGuardedParams"
             }
           },
           "required": [
@@ -9552,6 +9652,26 @@
               "required": [
                 "type",
                 "pane"
+              ],
+              "type": "object"
+            },
+            {
+              "properties": {
+                "pane_id": {
+                  "type": "string"
+                },
+                "token": {
+                  "type": "string"
+                },
+                "type": {
+                  "const": "pane_input_guard",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type",
+                "pane_id",
+                "token"
               ],
               "type": "object"
             },
