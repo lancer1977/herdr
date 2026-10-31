@@ -105,7 +105,7 @@ impl AppPolicy {
 
 pub struct App {
     pub state: AppState,
-    pub(crate) atomic_target_guard: atomic_target::AtomicTargetGuard,
+    pub(crate) atomic_target_guard: Option<atomic_target::AtomicTargetGuard>,
     pub(crate) pixel_mouse_available: bool,
     pub(crate) terminal_runtimes: crate::terminal::TerminalRuntimeRegistry,
     pub event_tx: mpsc::Sender<AppEvent>,
@@ -621,7 +621,7 @@ impl App {
             custom_commands::EndpointCommandRegistry::new(&state.keybinds.custom_commands);
 
         let mut app = Self {
-            atomic_target_guard: atomic_target::AtomicTargetGuard::new()?,
+            atomic_target_guard: atomic_target::AtomicTargetGuard::new().ok(),
             plugin_installation_leases,
             plugin_installation_cleanup_allowed,
             config_diagnostic_deadline: None,

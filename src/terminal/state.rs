@@ -166,23 +166,14 @@ pub struct TerminalState {
 
 impl TerminalState {
     pub(crate) fn input_guard_identity(&self) -> String {
-        let session = self
-            .hook_authority
-            .as_ref()
-            .and_then(|authority| authority.session_ref.as_ref())
-            .or_else(|| {
-                self.persisted_agent_session
-                    .as_ref()
-                    .map(|session| &session.session_ref)
-            });
-        let Some(session) = session else {
-            return String::new();
-        };
-        let kind = match session.kind {
-            crate::agent_resume::AgentSessionRefKind::Id => "id",
-            crate::agent_resume::AgentSessionRefKind::Path => "path",
-        };
-        format!("{kind}:{}", session.value)
+        // Include source and agent as well as the session reference. Never expose
+        // this private identity: only its digest leaves the server.
+        format!(
+            "{:?}:{:?}:{}",
+            self.current_session_identity_for_persistence(),
+            self.detected_agent,
+            self.reported_resume_revision
+        )
     }
 
     pub fn new(id: TerminalId, cwd: PathBuf) -> Self {

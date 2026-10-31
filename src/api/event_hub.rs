@@ -66,6 +66,11 @@ impl EventHub {
             .collect())
     }
 
+    // Guarded input must fail closed if its ordering watermark is unavailable.
+    pub(crate) fn input_guard_sequence(&self) -> Option<u64> {
+        self.inner.lock().ok().map(|state| state.next_sequence)
+    }
+
     pub fn current_sequence(&self) -> u64 {
         let Ok(state) = self.inner.lock() else {
             return 0;
