@@ -167,7 +167,7 @@ impl crate::app::App {
         let terminal = self
             .state
             .terminals
-            .get(terminal_id)
+            .get(&terminal_id)
             .ok_or(AtomicTargetError::Unavailable)?;
         let runtime = self
             .lookup_runtime_sender(ws_idx, resolved_pane_id)
