@@ -117,6 +117,10 @@ pub enum ResponseResult {
     PaneInfo {
         pane: PaneInfo,
     },
+    PaneInputGuard {
+        pane_id: String,
+        token: String,
+    },
     PaneList {
         panes: Vec<PaneInfo>,
     },

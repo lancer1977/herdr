@@ -167,6 +167,14 @@ pub(crate) fn joined(name: &'static str, value: &'static str) -> Input<String> {
     .verbatim()
 }
 
+pub(crate) fn expected_target() -> Input<String> {
+    Input::value("expected-target", "TOKEN", |slot, value| {
+        *slot = value.to_owned();
+        Ok(())
+    })
+    .required()
+}
+
 pub(crate) fn keys() -> Input<Vec<String>> {
     Input::positional("key", 1, |slot: &mut Vec<String>, value| {
         slot.push(value.to_owned());
@@ -668,6 +676,30 @@ pub(super) const LEAVES: &[Leaf] = &[
         Quiet,
         PaneSendKeysProjection,
         PaneSendKeys
+    ),
+    leaf!(
+        "prepare-input",
+        "Prepare a guarded pane input target",
+        "cli:pane:prepare-input",
+        Json,
+        PaneInputPrepareProjection,
+        PaneInputPrepare
+    ),
+    leaf!(
+        "send-text-guarded",
+        "Send text only if the pane input target matches",
+        "cli:request",
+        Quiet,
+        PaneSendTextGuardedProjection,
+        PaneSendTextGuarded
+    ),
+    leaf!(
+        "send-keys-guarded",
+        "Send keys only if the pane input target matches",
+        "cli:request",
+        Quiet,
+        PaneSendKeysGuardedProjection,
+        PaneSendKeysGuarded
     ),
     leaf!(
         "wait-output",

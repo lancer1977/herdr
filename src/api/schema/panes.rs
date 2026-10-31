@@ -374,6 +374,31 @@ crate::cli::projection::cli_params! {
 
 crate::cli::projection::cli_params! {
     #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+    pub struct PaneInputPrepareParams => PaneInputPrepareProjection {
+        pub pane_id: String => Field::new(String::new()).input(binding::pane_id()),
+    }
+}
+
+crate::cli::projection::cli_params! {
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+    pub struct PaneSendTextGuardedParams => PaneSendTextGuardedProjection {
+        pub pane_id: String => Field::new(String::new()).input(binding::pane_id()),
+        pub expected_target: String => Field::new(String::new()).input(binding::expected_target()),
+        pub text: String => Field::new(String::new()).input(binding::joined("text", "TEXT")),
+    }
+}
+
+crate::cli::projection::cli_params! {
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+    pub struct PaneSendKeysGuardedParams => PaneSendKeysGuardedProjection {
+        pub pane_id: String => Field::new(String::new()).input(binding::pane_id()),
+        pub expected_target: String => Field::new(String::new()).input(binding::expected_target()),
+        pub keys: Vec<String> => Field::new(Vec::new()).input(binding::keys()),
+    }
+}
+
+crate::cli::projection::cli_params! {
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
     pub struct PaneSendInputParams => PaneRunProjection {
         pub pane_id: String => Field::new(String::new()).input(binding::pane_id()),
         #[serde(default, skip_serializing_if = "String::is_empty")]

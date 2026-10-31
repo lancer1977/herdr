@@ -145,6 +145,9 @@ operations::define_operations! {
     PluginPaneOpen(PluginPaneOpenParams) => "plugin.pane.open", true, false;
     PluginPaneFocus(PluginPaneFocusParams) => "plugin.pane.focus", true, false;
     PluginPaneClose(PluginPaneCloseParams) => "plugin.pane.close", true, false;
+    PaneInputPrepare(PaneInputPrepareParams) => "pane.input.prepare", false, false;
+    PaneSendTextGuarded(PaneSendTextGuardedParams) => "pane.send_text_guarded", false, false;
+    PaneSendKeysGuarded(PaneSendKeysGuardedParams) => "pane.send_keys_guarded", false, false;
 }
 
 #[cfg(test)]

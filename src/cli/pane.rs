@@ -928,6 +928,34 @@ mod tests {
     }
 
     #[test]
+    fn pane_guarded_send_projection_preserves_required_token() {
+        let text = request(
+            "send-text-guarded",
+            &["pane", "--expected-target", "abc123", "hello", "world"],
+        )
+        .unwrap();
+        let text_json = serde_json::to_value(&text).unwrap();
+        assert_eq!(text_json["id"], "cli:request");
+        assert_eq!(text_json["method"], "pane.send_text_guarded");
+        assert_eq!(text_json["params"]["expected_target"], "abc123");
+        assert_eq!(text_json["params"]["text"], "hello world");
+
+        let keys = request(
+            "send-keys-guarded",
+            &["pane", "--expected-target", "abc123", "Enter", "esc"],
+        )
+        .unwrap();
+        let keys_json = serde_json::to_value(&keys).unwrap();
+        assert_eq!(keys_json["method"], "pane.send_keys_guarded");
+        assert_eq!(keys_json["params"]["expected_target"], "abc123");
+        assert_eq!(
+            keys_json["params"]["keys"],
+            serde_json::json!(["Enter", "esc"])
+        );
+        assert!(request("send-text-guarded", &["pane", "hello"]).is_err());
+    }
+
+    #[test]
     fn pane_projection_resume_presence_and_metadata_patches() {
         for name in ["report-agent", "report-agent-session"] {
             for (suffix, expected) in [
