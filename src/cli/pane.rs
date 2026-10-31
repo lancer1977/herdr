@@ -952,6 +952,21 @@ mod tests {
             keys_json["params"]["keys"],
             serde_json::json!(["Enter", "esc"])
         );
+        let literal = request(
+            "send-text-guarded",
+            &[
+                "pane",
+                "--expected-target",
+                "abc123",
+                "--",
+                "--expected-target",
+            ],
+        )
+        .unwrap();
+        assert_eq!(
+            serde_json::to_value(literal).unwrap()["params"]["text"],
+            "--expected-target"
+        );
         assert!(request("send-text-guarded", &["pane", "hello"]).is_err());
     }
 

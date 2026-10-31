@@ -64,8 +64,8 @@ mod tests {
     use crate::config::Config;
     use crate::workspace::Workspace;
 
-    #[test]
-    fn prepare_and_guarded_send_use_standard_envelopes_and_same_token() {
+    #[tokio::test]
+    async fn prepare_and_guarded_send_use_standard_envelopes_and_same_token() {
         let (_api_tx, api_rx) = tokio::sync::mpsc::unbounded_channel();
         let mut app = App::new(
             &Config::default(),

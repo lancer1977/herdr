@@ -384,7 +384,7 @@ crate::cli::projection::cli_params! {
     pub struct PaneSendTextGuardedParams => PaneSendTextGuardedProjection {
         pub pane_id: String => Field::new(String::new()).input(binding::pane_id()),
         pub expected_target: String => Field::new(String::new()).input(binding::expected_target()),
-        pub text: String => Field::new(String::new()).input(binding::joined("text", "TEXT")),
+        pub text: String => Field::new(String::new()).input(binding::guarded_text()),
     }
 }
 
@@ -393,7 +393,7 @@ crate::cli::projection::cli_params! {
     pub struct PaneSendKeysGuardedParams => PaneSendKeysGuardedProjection {
         pub pane_id: String => Field::new(String::new()).input(binding::pane_id()),
         pub expected_target: String => Field::new(String::new()).input(binding::expected_target()),
-        pub keys: Vec<String> => Field::new(Vec::new()).input(binding::keys()),
+        pub keys: Vec<String> => Field::new(Vec::new()).input(binding::guarded_keys()),
     }
 }
 

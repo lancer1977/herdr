@@ -167,6 +167,24 @@ pub(crate) fn joined(name: &'static str, value: &'static str) -> Input<String> {
     .verbatim()
 }
 
+// Guarded commands have a real option before the payload. Unlike legacy
+// positional-only sends, use standard option parsing and `--` for literal text.
+pub(crate) fn guarded_text() -> Input<String> {
+    Input::rest("text", "TEXT", 1, |slot, value| {
+        *slot = value.to_owned();
+        Ok(())
+    })
+}
+
+pub(crate) fn guarded_keys() -> Input<Vec<String>> {
+    Input::positional("key", 1, |slot: &mut Vec<String>, value| {
+        slot.push(value.to_owned());
+        Ok(())
+    })
+    .value_name("KEY")
+    .configure(|arg| arg.num_args(1..))
+}
+
 pub(crate) fn expected_target() -> Input<String> {
     Input::value("expected-target", "TOKEN", |slot, value| {
         *slot = value.to_owned();

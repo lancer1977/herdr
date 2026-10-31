@@ -23,8 +23,8 @@ The CLI equivalents are:
 
 ```text
 herdr pane prepare-input PANE
-herdr pane send-text-guarded PANE --expected-target TOKEN TEXT
-herdr pane send-keys-guarded PANE --expected-target TOKEN KEY...
+herdr pane send-text-guarded PANE --expected-target TOKEN -- TEXT
+herdr pane send-keys-guarded PANE --expected-target TOKEN -- KEY...
 ```
 
 The guarded send commands retain the quiet-success behavior of the legacy send
