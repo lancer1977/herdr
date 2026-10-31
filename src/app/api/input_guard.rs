@@ -76,6 +76,10 @@ mod tests {
         );
         app.state.workspaces = vec![Workspace::test_new("input-guard")];
         app.state.ensure_test_terminals();
+        let root_pane = app.state.workspaces[0].tabs[0].root_pane;
+        let (runtime, mut sent_bytes) =
+            crate::terminal::TerminalRuntime::test_with_channel_capacity(80, 24, 1);
+        app.state.insert_test_runtime(root_pane, runtime);
         let expected_pane_id = app
             .public_pane_id(0, app.state.workspaces[0].tabs[0].root_pane)
             .unwrap();
@@ -105,5 +109,7 @@ mod tests {
         .unwrap();
         assert_eq!(sent.id, "send-1");
         assert!(matches!(sent.result, ResponseResult::Ok {}));
+        assert_eq!(sent_bytes.try_recv().unwrap(), bytes::Bytes::from("hello"));
+        assert!(sent_bytes.try_recv().is_err());
     }
 }
