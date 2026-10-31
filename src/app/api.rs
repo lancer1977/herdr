@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 mod agent_view;
 mod agents;
 mod env;
+mod input_guard;
 mod integrations;
 mod layouts;
 mod panes;
@@ -1217,6 +1218,15 @@ impl App {
                 };
             }
             Method::PaneSendKeys(params) => return self.handle_pane_send_keys(request.id, params),
+            Method::PaneInputPrepare(params) => {
+                return self.handle_pane_input_prepare(request.id, params);
+            }
+            Method::PaneSendTextGuarded(params) => {
+                return self.handle_pane_send_text_guarded(request.id, params);
+            }
+            Method::PaneSendKeysGuarded(params) => {
+                return self.handle_pane_send_keys_guarded(request.id, params);
+            }
             Method::IntegrationList(_) => {
                 return self.handle_integration_list(request.id);
             }
