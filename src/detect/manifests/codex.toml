@@ -1,7 +1,7 @@
 id = "codex"
-version = "2026.10.11.1"
+version = "2026.11.08.1"
 min_engine_version = 3
-updated_at = "2026-10-11T00:00:00Z"
+updated_at = "2026-11-08T00:00:00Z"
 
 [[rules]]
 id = "osc_title_blocked"
@@ -52,6 +52,23 @@ all = [
       ] },
     ] },
   ] },
+]
+
+[[rules]]
+id = "first_run_sign_in"
+state = "blocked"
+priority = 950
+region = "top_non_empty_lines(20)"
+visible_blocker = true
+# First-run login screen (#5888). Require the welcome header, the picker heading,
+# at least one sign-in choice, and the Enter footer so chat text cannot match.
+all = [
+  { contains = ["welcome to codex", "choose how you want to use codex"] },
+  { any = [
+    { contains = ["sign in with chatgpt"] },
+    { contains = ["sign in another way"] },
+  ] },
+  { contains = ["press enter to continue"] },
 ]
 
 [[rules]]
