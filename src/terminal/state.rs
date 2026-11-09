@@ -115,6 +115,17 @@ struct AgentNameOwner {
     session_ref: Option<crate::agent_resume::AgentSessionRef>,
 }
 
+/// Transcript location reported next to an id-based session ref (#5889).
+///
+/// It is display metadata only: the id ref stays the resume authority. It is
+/// bound to the session value it arrived with, so a later session change can
+/// never surface a stale path.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ReportedTranscript {
+    session_value: String,
+    path: String,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct RecentAgentProcessExit {
     agent: Agent,
@@ -139,6 +150,7 @@ pub struct TerminalState {
     pub persisted_agent_session: Option<crate::agent_resume::PersistedAgentSession>,
     reported_resume: Option<crate::agent_resume::ReportedAgentResume>,
     reported_resume_revision: u64,
+    reported_transcript: Option<ReportedTranscript>,
     pub terminal_title: Option<String>,
     pub manual_label: Option<String>,
     pub agent_name: Option<String>,
@@ -179,6 +191,7 @@ impl TerminalState {
             persisted_agent_session: None,
             reported_resume: None,
             reported_resume_revision: 0,
+            reported_transcript: None,
             terminal_title: None,
             manual_label: None,
             agent_name: None,
@@ -203,6 +216,44 @@ impl TerminalState {
             pending_agent_resume_plan: None,
             restore_error: None,
         }
+    }
+
+    /// Remember the transcript path reported with an id-based session ref.
+    ///
+    /// Returns false when the ref is not an id ref or the path is not an
+    /// acceptable absolute path.
+    pub fn set_reported_transcript(
+        &mut self,
+        session_ref: &crate::agent_resume::AgentSessionRef,
+        path: String,
+    ) -> bool {
+        if session_ref.kind != crate::agent_resume::AgentSessionRefKind::Id
+            || !crate::agent_resume::valid_session_path(&path)
+        {
+            return false;
+        }
+        self.reported_transcript = Some(ReportedTranscript {
+            session_value: session_ref.value.clone(),
+            path,
+        });
+        true
+    }
+
+    /// The reported transcript path, only while it belongs to the current session.
+    pub fn reported_transcript_path(&self) -> Option<&str> {
+        let reported = self.reported_transcript.as_ref()?;
+        let current = self
+            .hook_authority
+            .as_ref()
+            .and_then(|authority| authority.session_ref.as_ref())
+            .or_else(|| {
+                self.persisted_agent_session
+                    .as_ref()
+                    .map(|session| &session.session_ref)
+            })?;
+        (current.kind == crate::agent_resume::AgentSessionRefKind::Id
+            && current.value == reported.session_value)
+            .then_some(reported.path.as_str())
     }
 
     pub fn set_detected_agent_process_at(
@@ -6416,5 +6467,74 @@ mod tests {
             terminal.hook_authority.as_ref().unwrap().source,
             "custom:pi"
         );
+    }
+
+    fn transcript_test_authority(
+        session_ref: Option<crate::agent_resume::AgentSessionRef>,
+    ) -> HookAuthority {
+        HookAuthority {
+            source: "herdr:codex".into(),
+            agent_label: "codex".into(),
+            state: AgentState::Idle,
+            message: None,
+            reported_at: Instant::now(),
+            session_ref,
+        }
+    }
+
+    #[test]
+    fn reported_transcript_is_bound_to_the_session_it_arrived_with() {
+        let mut terminal = TerminalState::new(TerminalId::alloc(), "/tmp".into());
+        let thread_a = crate::agent_resume::AgentSessionRef::id("thread-a").unwrap();
+        let thread_b = crate::agent_resume::AgentSessionRef::id("thread-b").unwrap();
+        terminal.hook_authority = Some(transcript_test_authority(Some(thread_a.clone())));
+
+        assert_eq!(terminal.reported_transcript_path(), None);
+        assert!(terminal.set_reported_transcript(&thread_a, "/tmp/rollout-a.jsonl".into()));
+        assert_eq!(
+            terminal.reported_transcript_path(),
+            Some("/tmp/rollout-a.jsonl")
+        );
+
+        // A different current session must never surface the previous path.
+        terminal.hook_authority = Some(transcript_test_authority(Some(thread_b.clone())));
+        assert_eq!(terminal.reported_transcript_path(), None);
+
+        // Returning to the original session shows its own path again.
+        terminal.hook_authority = Some(transcript_test_authority(Some(thread_a)));
+        assert_eq!(
+            terminal.reported_transcript_path(),
+            Some("/tmp/rollout-a.jsonl")
+        );
+
+        // A session without an authority falls back to the persisted session.
+        terminal.hook_authority = None;
+        assert_eq!(terminal.reported_transcript_path(), None);
+        terminal.persisted_agent_session = Some(crate::agent_resume::PersistedAgentSession {
+            source: "herdr:codex".into(),
+            agent: "codex".into(),
+            session_ref: crate::agent_resume::AgentSessionRef::id("thread-a").unwrap(),
+        });
+        assert_eq!(
+            terminal.reported_transcript_path(),
+            Some("/tmp/rollout-a.jsonl")
+        );
+    }
+
+    #[test]
+    fn reported_transcript_rejects_unusable_paths_and_non_id_refs() {
+        let mut terminal = TerminalState::new(TerminalId::alloc(), "/tmp".into());
+        let thread = crate::agent_resume::AgentSessionRef::id("thread-a").unwrap();
+        terminal.hook_authority = Some(transcript_test_authority(Some(thread.clone())));
+
+        assert!(!terminal.set_reported_transcript(&thread, "relative/rollout.jsonl".into()));
+        assert!(!terminal.set_reported_transcript(&thread, "/tmp/bad\nname.jsonl".into()));
+        assert!(!terminal.set_reported_transcript(&thread, String::new()));
+        assert_eq!(terminal.reported_transcript_path(), None);
+
+        // A path-kind ref already is the location; there is nothing to add beside it.
+        let path_ref = crate::agent_resume::AgentSessionRef::path("/tmp/session.jsonl").unwrap();
+        assert!(!terminal.set_reported_transcript(&path_ref, "/tmp/other.jsonl".into()));
+        assert_eq!(terminal.reported_transcript_path(), None);
     }
 }

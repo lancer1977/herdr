@@ -8028,6 +8028,64 @@ fn api_resume_argv_is_ignored_when_its_session_report_is_refused() {
     );
 }
 
+#[test]
+fn api_report_agent_session_records_the_transcript_path_beside_an_id_session() {
+    let (writer, _control_rx, _render_rx) = test_client_writer();
+    let (mut server, pane_id) = completion_guard_server(writer);
+    let public_pane_id = server.app.public_pane_id(0, pane_id).unwrap();
+    let terminal_id = server.app.state.workspaces[0].tabs[0].panes[&pane_id]
+        .attached_terminal_id
+        .clone();
+    server.handle_internal_event_with_forwarding(AppEvent::AgentProcessDetected {
+        pane_id,
+        agent: crate::detect::Agent::Codex,
+        observed_at: Instant::now(),
+    });
+    let transcript = std::env::current_dir()
+        .unwrap()
+        .join("rollout-thread-a.jsonl")
+        .display()
+        .to_string();
+    let report = |path: Option<String>, seq: u64| {
+        api::schema::Method::PaneReportAgentSession(api::schema::PaneReportAgentSessionParams {
+            pane_id: public_pane_id.clone(),
+            source: "herdr:codex".into(),
+            agent: "codex".into(),
+            seq: Some(seq),
+            agent_session_id: Some("thread-a".into()),
+            agent_session_path: path,
+            session_start_source: None,
+            resume_argv: None,
+        })
+    };
+
+    completion_guard_api_report(&mut server, report(Some("relative.jsonl".into()), 1));
+    assert_eq!(
+        server.app.state.terminals[&terminal_id].reported_transcript_path(),
+        None,
+        "a relative path is not a usable transcript location"
+    );
+
+    completion_guard_api_report(&mut server, report(Some(transcript.clone()), 2));
+    let terminal = &server.app.state.terminals[&terminal_id];
+    assert_eq!(
+        terminal.reported_transcript_path(),
+        Some(transcript.as_str())
+    );
+    assert!(
+        terminal
+            .session_ref_is_current(&crate::agent_resume::AgentSessionRef::id("thread-a").unwrap()),
+        "the id stays the resume authority"
+    );
+
+    completion_guard_api_report(&mut server, report(None, 3));
+    assert_eq!(
+        server.app.state.terminals[&terminal_id].reported_transcript_path(),
+        Some(transcript.as_str()),
+        "a later report without a path keeps the known one for the same session"
+    );
+}
+
 fn completion_guard_notifications(
     server: &mut HeadlessServer,
     receiver: &std::sync::mpsc::Receiver<Vec<u8>>,

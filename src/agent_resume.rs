@@ -353,7 +353,7 @@ fn valid_session_id(value: &str) -> bool {
     !value.is_empty() && value.len() <= MAX_SESSION_ID_LEN && !value.chars().any(char::is_control)
 }
 
-fn valid_session_path(value: &str) -> bool {
+pub(crate) fn valid_session_path(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= MAX_SESSION_PATH_LEN
         && !value.chars().any(char::is_control)

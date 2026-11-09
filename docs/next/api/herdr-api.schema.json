@@ -50,6 +50,13 @@
             "source": {
               "type": "string"
             },
+            "transcript_path": {
+              "description": "Absolute path of the agent's transcript, when its integration reports one\nnext to an id session. Omitted when unknown.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "value": {
               "type": "string"
             }
@@ -6746,6 +6753,13 @@
             },
             "source": {
               "type": "string"
+            },
+            "transcript_path": {
+              "description": "Absolute path of the agent's transcript, when its integration reports one\nnext to an id session. Omitted when unknown.",
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "value": {
               "type": "string"

@@ -720,6 +720,8 @@ Both methods accept an optional `resume_argv` array with the command that resume
 
 If no native session reference is stored, the field is omitted.
 
+When an integration reports the agent's transcript file next to an id session (`agent_session_path` in `pane.report_agent_session`), `agent_session` also includes `transcript_path`, the absolute path of that file. It stays tied to the session it was reported with and is omitted when unknown. The `id` remains the reference used to resume the session.
+
 `pane.get`, `pane.list`, `agent.get`, and `agent.list` also expose `foreground_cwd` when Herdr can resolve the cwd of the process currently controlling the pane PTY. The existing `cwd` field remains the pane/workspace cwd used for labels, follow-cwd behavior, and restored session state.
 
 `PaneInfo` and `AgentInfo` expose optional `terminal_title` and `terminal_title_stripped` fields. `terminal_title` is the latest OSC 0/2 title after safety normalization. `terminal_title_stripped` removes one recognized leading activity or spinner glyph and following whitespace. These server-owned values are ephemeral across a cold restart and are independent of the metadata `title` and semantic agent state.

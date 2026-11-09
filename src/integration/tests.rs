@@ -1435,7 +1435,7 @@ fn codex_v2_integration_status_is_outdated() {
 
     assert_eq!(codex.path, hook_path);
     assert_eq!(codex.installed_version, Some(2));
-    assert_eq!(codex.expected_version, 10);
+    assert_eq!(codex.expected_version, 11);
     assert_eq!(codex.state, IntegrationStatusKind::Outdated);
 
     std::env::remove_var("HOME");
@@ -1494,6 +1494,78 @@ fn install_codex_uses_codex_home_env() {
     assert_eq!(installed.hook_path, codex_dir.join(CODEX_HOOK_INSTALL_NAME));
     assert_eq!(installed.hooks_path, codex_dir.join("hooks.json"));
     assert_eq!(installed.config_path, codex_dir.join("config.toml"));
+
+    clear_integration_path_env();
+    let _ = fs::remove_dir_all(base);
+}
+
+#[cfg(unix)]
+#[test]
+fn codex_hook_reports_the_transcript_path_beside_the_session_id() {
+    use std::io::{BufRead, BufReader, Write};
+    use std::os::unix::net::UnixListener;
+    use std::process::{Command, Stdio};
+
+    let _lock = integration_env_lock();
+    let base = unique_base();
+    let codex_dir = base.join("codex-home");
+    fs::create_dir_all(&codex_dir).unwrap();
+    std::env::set_var(CODEX_HOME_ENV_VAR, &codex_dir);
+    let installed = install_codex().unwrap();
+
+    let socket_path = base.join("herdr.sock");
+    let listener = UnixListener::bind(&socket_path).unwrap();
+    let receiver = std::thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        let mut line = String::new();
+        BufReader::new(stream).read_line(&mut line).unwrap();
+        line
+    });
+
+    let transcript = base.join("rollout-thread-a.jsonl");
+    let payload = serde_json::json!({
+        "hook_event_name": "SessionStart",
+        "session_id": "thread-a",
+        "transcript_path": transcript.display().to_string(),
+        "source": "startup",
+    });
+    let mut child = Command::new("sh")
+        .arg(&installed.hook_path)
+        .arg("session")
+        .env("HERDR_ENV", "1")
+        .env("HERDR_PANE_ID", "w1:p2")
+        .env("HERDR_SOCKET_PATH", &socket_path)
+        .env_remove("CODEX_THREAD_ID")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(payload.to_string().as_bytes())
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(
+        output.status.success(),
+        "hook failed: stderr={}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let request: serde_json::Value = serde_json::from_str(&receiver.join().unwrap()).unwrap();
+    assert_eq!(request["method"], "pane.report_agent_session");
+    let params = &request["params"];
+    assert_eq!(params["source"], "herdr:codex");
+    assert_eq!(params["agent"], "codex");
+    assert_eq!(params["agent_session_id"], "thread-a");
+    assert_eq!(
+        params["agent_session_path"],
+        transcript.display().to_string(),
+        "the transcript path travels beside the id (#5889)"
+    );
+    assert_eq!(params["session_start_source"], "startup");
 
     clear_integration_path_env();
     let _ = fs::remove_dir_all(base);

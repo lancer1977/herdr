@@ -257,4 +257,8 @@ pub struct AgentSessionInfo {
     pub agent: String,
     pub kind: crate::agent_resume::AgentSessionRefKind,
     pub value: String,
+    /// Absolute path of the agent's transcript, when its integration reports one
+    /// next to an id session. Omitted when unknown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transcript_path: Option<String>,
 }

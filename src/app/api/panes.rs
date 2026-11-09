@@ -1613,6 +1613,7 @@ impl App {
         let report_is_newer = self
             .pane_terminal(ws_idx, pane_id)
             .is_some_and(|terminal| terminal.hook_report_is_newer(&params.source, params.seq));
+        let transcript_path = params.agent_session_path.clone();
         let session_ref = crate::agent_resume::session_ref_from_report(
             &params.source,
             &agent_label,
@@ -1631,6 +1632,11 @@ impl App {
         });
         let applied =
             report_is_newer && self.session_report_applied(ws_idx, pane_id, session_ref.as_ref());
+        if applied {
+            if let (Some(session_ref), Some(path)) = (session_ref.as_ref(), transcript_path) {
+                self.record_reported_transcript(ws_idx, pane_id, session_ref, path);
+            }
+        }
         self.report_agent_resume(
             id,
             ws_idx,
@@ -1640,6 +1646,28 @@ impl App {
             params.seq.filter(|_| applied),
             applied.then_some(params.resume_argv).flatten(),
         )
+    }
+
+    /// Keep the transcript path reported beside an accepted id session (#5889).
+    fn record_reported_transcript(
+        &mut self,
+        ws_idx: usize,
+        pane_id: crate::layout::PaneId,
+        session_ref: &crate::agent_resume::AgentSessionRef,
+        path: String,
+    ) {
+        let Some(terminal_id) = self
+            .state
+            .workspaces
+            .get(ws_idx)
+            .and_then(|ws| ws.pane_state(pane_id))
+            .map(|pane| pane.attached_terminal_id.clone())
+        else {
+            return;
+        };
+        if let Some(terminal) = self.state.terminals.get_mut(&terminal_id) {
+            terminal.set_reported_transcript(session_ref, path);
+        }
     }
 
     /// A resume command belongs to the session it was reported with, so it is

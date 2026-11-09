@@ -423,6 +423,7 @@ fn terminal_agent_session_info(
                 agent: authority.agent_label.clone(),
                 kind: session_ref.kind,
                 value: session_ref.value.clone(),
+                transcript_path: terminal.reported_transcript_path().map(str::to_owned),
             });
         }
     }
@@ -435,5 +436,6 @@ fn terminal_agent_session_info(
             agent: session.agent.clone(),
             kind: session.session_ref.kind,
             value: session.session_ref.value.clone(),
+            transcript_path: terminal.reported_transcript_path().map(str::to_owned),
         })
 }
