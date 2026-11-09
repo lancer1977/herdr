@@ -59,6 +59,26 @@ agent_session_id = session_id if isinstance(session_id, str) and session_id else
 transcript_path = hook_input.get("transcript_path")
 if not isinstance(transcript_path, str) or not transcript_path.strip():
     raise SystemExit(0)
+
+def is_child_thread(path):
+    # A child thread (for example the auto-review "guardian") fires its own
+    # SessionStart; its rollout opens with a session_meta record that names a
+    # parent thread or a subagent source. It must not replace the pane's
+    # conversation. Fail open: an unreadable rollout is reported as before.
+    try:
+        with open(path, encoding="utf-8") as handle:
+            first = json.loads(handle.readline())
+        meta = first.get("payload") or {}
+        source = meta.get("source")
+        return bool(meta.get("parent_thread_id")) or (
+            isinstance(source, dict) and "subagent" in source
+        )
+    except Exception:
+        return False
+
+
+if is_child_thread(transcript_path):
+    raise SystemExit(0)
 inherited_session_id = os.environ.get("CODEX_THREAD_ID")
 if inherited_session_id and inherited_session_id != agent_session_id:
     raise SystemExit(0)

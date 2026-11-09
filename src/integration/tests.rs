@@ -1572,6 +1572,92 @@ fn codex_hook_reports_the_transcript_path_beside_the_session_id() {
 }
 
 #[test]
+fn codex_hook_ignores_child_threads_and_reports_real_conversations() {
+    use std::io::Write;
+    use std::os::unix::net::UnixListener;
+    use std::process::{Command, Stdio};
+
+    let _lock = integration_env_lock();
+    let base = unique_base();
+    let codex_dir = base.join("codex-home");
+    fs::create_dir_all(&codex_dir).unwrap();
+    std::env::set_var(CODEX_HOME_ENV_VAR, &codex_dir);
+    let installed = install_codex().unwrap();
+
+    let socket_path = base.join("herdr.sock");
+    let listener = UnixListener::bind(&socket_path).unwrap();
+    listener.set_nonblocking(true).unwrap();
+
+    let run_hook = |name: &str, meta: Option<serde_json::Value>| {
+        let transcript = base.join(format!("rollout-{name}.jsonl"));
+        if let Some(payload) = meta {
+            let line = serde_json::json!({"type": "session_meta", "payload": payload});
+            fs::write(&transcript, format!("{line}\n{{\"type\":\"turn\"}}\n")).unwrap();
+        }
+        let input = serde_json::json!({
+            "hook_event_name": "SessionStart",
+            "session_id": name,
+            "transcript_path": transcript.display().to_string(),
+            "source": "startup",
+        });
+        let mut child = Command::new("sh")
+            .arg(&installed.hook_path)
+            .arg("session")
+            .env("HERDR_ENV", "1")
+            .env("HERDR_PANE_ID", "w1:p2")
+            .env("HERDR_SOCKET_PATH", &socket_path)
+            .env_remove("CODEX_THREAD_ID")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(input.to_string().as_bytes())
+            .unwrap();
+        let output = child.wait_with_output().unwrap();
+        assert!(output.status.success(), "hook failed for {name}");
+        listener.accept().is_ok()
+    };
+
+    assert!(
+        !run_hook(
+            "guardian",
+            Some(serde_json::json!({
+                "id": "guardian",
+                "parent_thread_id": "thread-a",
+                "source": {"subagent": {"other": "guardian"}},
+            }))
+        ),
+        "a subagent review thread must not be reported (#5837)"
+    );
+    assert!(
+        !run_hook(
+            "child",
+            Some(serde_json::json!({"id": "child", "parent_thread_id": "thread-a"}))
+        ),
+        "a thread with a parent must not be reported (#5837)"
+    );
+    assert!(
+        run_hook(
+            "thread-a",
+            Some(serde_json::json!({"id": "thread-a", "source": "vscode"}))
+        ),
+        "the pane's own conversation is still reported"
+    );
+    assert!(
+        run_hook("unreadable", None),
+        "an unreadable rollout fails open and is reported as before"
+    );
+
+    clear_integration_path_env();
+    let _ = fs::remove_dir_all(base);
+}
+
+#[test]
 fn install_codex_is_idempotent_for_hook_entries_and_feature_flag() {
     let _lock = integration_env_lock();
     let base = unique_base();
